@@ -1,18 +1,18 @@
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import PlainTextResponse
 
-from ..deps import DB, CurrentUser, OptionalUser
+from ..deps import CurrentUser, require_api_key
 from ..schemas import ResolveMediaRequest, ResolvedMedia, SubtitleTrack
 from ..services import media, opensubtitles
 from ..services.srt import format_time, parse_srt, shift, to_srt
 
-router = APIRouter(prefix="/media", tags=["media"])
+router = APIRouter(prefix="/media", tags=["media"], dependencies=[Depends(require_api_key)])
 
 
 @router.post("/resolve", response_model=ResolvedMedia)
-async def resolve(body: ResolveMediaRequest, user: OptionalUser):
+async def resolve(body: ResolveMediaRequest, user: CurrentUser):
     """Turn a YouTube / web URL into a playable stream URL + SRT subtitles."""
-    lang = body.prefer_language or (user.target_language if user else "en")
+    lang = body.prefer_language or user.target_language or "en"
     r = await media.resolve(body.url, lang, body.include_subtitles, body.auto_subs)
     return ResolvedMedia(
         source_url=r.source_url,
@@ -31,7 +31,7 @@ async def resolve(body: ResolveMediaRequest, user: OptionalUser):
 
 
 @router.get("/youtube/{video_id}/subtitles.srt", response_class=PlainTextResponse)
-async def youtube_subtitles(video_id: str, lang: str = "en", auto: bool = True):
+async def youtube_subtitles(video_id: str, user: CurrentUser, lang: str = "en", auto: bool = True):
     r = await media.resolve(f"https://www.youtube.com/watch?v={video_id}", lang, True, auto)
     if not r.subtitles:
         raise HTTPException(404, r.error or "No subtitles available for this video/language")
@@ -39,7 +39,7 @@ async def youtube_subtitles(video_id: str, lang: str = "en", auto: bool = True):
 
 
 @router.get("/youtube/{video_id}/info")
-async def youtube_info(video_id: str):
+async def youtube_info(video_id: str, user: CurrentUser):
     r = await media.resolve(f"https://www.youtube.com/watch?v={video_id}", "en", False, False)
     return {
         "video_id": video_id,
@@ -54,6 +54,7 @@ async def youtube_info(video_id: str):
 
 @router.get("/opensubtitles/search")
 async def os_search(
+    user: CurrentUser,
     query: str | None = None,
     moviehash: str | None = None,
     language: str = "en",
@@ -65,7 +66,7 @@ async def os_search(
 
 
 @router.get("/opensubtitles/download/{file_id}", response_class=PlainTextResponse)
-async def os_download(file_id: int):
+async def os_download(file_id: int, user: CurrentUser):
     srt = await opensubtitles.download(file_id)
     if srt is None:
         raise HTTPException(404, "Could not download subtitle (is LINGO_OPENSUBTITLES_API_KEY set?)")
