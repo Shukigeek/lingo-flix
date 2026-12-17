@@ -1,10 +1,13 @@
 from typing import Annotated
 
-from fastapi import Depends, HTTPException, status
+from fastapi import Depends, Header, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+import secrets
+
+from .config import get_settings
 from .database import get_db
 from .models import User
 from .security import decode_access_token
@@ -42,3 +45,16 @@ async def get_optional_user(
 DB = Annotated[AsyncSession, Depends(get_db)]
 CurrentUser = Annotated[User, Depends(get_current_user)]
 OptionalUser = Annotated[User | None, Depends(get_optional_user)]
+
+
+async def require_api_key(x_api_key: str | None = Header(default=None)) -> None:
+    """Optional shared-secret gate for expensive endpoints.
+
+    No-op until LINGO_API_KEY is set on the server; once set, callers must
+    send a matching X-API-Key header. JWT user auth still applies on top.
+    """
+    expected = get_settings().api_key
+    if not expected:
+        return
+    if not x_api_key or not secrets.compare_digest(x_api_key, expected):
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Missing or invalid API key")

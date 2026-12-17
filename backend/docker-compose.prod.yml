@@ -1,0 +1,32 @@
+# Production override for Oracle Cloud Always Free (or any small VPS).
+# Usage: docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+# Requires backend/.env on the server (never in git) with at least:
+#   LINGO_SECRET_KEY=<long random>  LINGO_ENVIRONMENT=production
+#   LINGO_API_KEY=<shared key>      DOMAIN=api.example.com
+services:
+  api:
+    ports: !override []
+    expose:
+      - "8000"
+    env_file:
+      - .env
+    environment:
+      LINGO_ENVIRONMENT: production
+    restart: unless-stopped
+  caddy:
+    image: caddy:2
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      DOMAIN: ${DOMAIN:?set DOMAIN in backend/.env, e.g. api.example.com}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - api
+    restart: unless-stopped
+volumes:
+  caddy_data:
+  caddy_config:

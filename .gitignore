@@ -1,5 +1,6 @@
 *.iml
 .gradle
+.kotlin
 /local.properties
 /.idea/caches
 /.idea/libraries
@@ -13,3 +14,9 @@
 .externalNativeBuild
 .cxx
 local.properties
+.venv/
+# Secrets - never commit
+.env
+**/.env
+*.keystore
+__pycache__/

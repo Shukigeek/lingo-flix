@@ -1,4 +1,5 @@
 from functools import lru_cache
+from pydantic import model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -10,6 +11,9 @@ class Settings(BaseSettings):
     app_name: str = "LingoFlix API"
     database_url: str = "sqlite+aiosqlite:///./lingoflix.db"
     secret_key: str = "change-me-in-production-please"
+    environment: str = "development"
+    # Optional shared API key. When set, /ai and /media require X-API-Key.
+    api_key: str | None = None
     access_token_minutes: int = 60 * 24 * 30  # 30 days, mobile-friendly
     cors_origins: list[str] = ["*"]
 
@@ -41,6 +45,13 @@ class Settings(BaseSettings):
     app_download_url: str = ""
     app_update_notes: str = ""
     app_force_update: bool = False
+
+
+    @model_validator(mode="after")
+    def _reject_default_secret_in_production(self):
+        if self.environment == "production" and self.secret_key == "change-me-in-production-please":
+            raise ValueError("LINGO_SECRET_KEY must be set to a long random value in production")
+        return self
 
 
 @lru_cache

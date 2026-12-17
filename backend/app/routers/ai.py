@@ -1,15 +1,15 @@
 import json
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import func, or_, select
 
-from ..deps import DB, CurrentUser, OptionalUser
+from ..deps import DB, CurrentUser, require_api_key
 from ..models import Episode, SelfTestReport, Sentence, Series
 from ..schemas import ExplainOut, ExplainRequest, SelfTestCase, SelfTestOut, SelfTestRequest, SmartSrtLine, SmartSrtOut, SmartSrtRequest
 from ..services import llm
 from ..services.srt import detect_language, merge_fragments, parse_srt, to_srt
 
-router = APIRouter(prefix="/ai", tags=["ai"])
+router = APIRouter(prefix="/ai", tags=["ai"], dependencies=[Depends(require_api_key)])
 
 
 @router.get("/status")
@@ -24,14 +24,14 @@ async def status():
 
 
 @router.post("/explain", response_model=ExplainOut)
-async def explain(body: ExplainRequest, db: DB, user: OptionalUser):
-    native = user.native_language if user else body.native_language
+async def explain(body: ExplainRequest, db: DB, user: CurrentUser):
+    native = user.native_language or body.native_language
     data = await llm.explain(body.text, body.focus_words, body.language, native, db=db)
     return ExplainOut(**data)
 
 
 @router.post("/smart-srt", response_model=SmartSrtOut)
-async def smart_srt(body: SmartSrtRequest, db: DB, user: OptionalUser):
+async def smart_srt(body: SmartSrtRequest, db: DB, user: CurrentUser):
     """Clean an SRT, merge broken sentences, rate each line and (optionally) add translations.
 
     Returns both the cleaned SRT and a bilingual SRT the player can load directly.
@@ -41,7 +41,7 @@ async def smart_srt(body: SmartSrtRequest, db: DB, user: OptionalUser):
         raise HTTPException(400, "No subtitle lines found")
     lines = merge_fragments(raw_lines) if body.merge_fragments else raw_lines
     lang = body.language or detect_language(" ".join(l.text for l in lines[:200]))
-    native = user.native_language if user else body.native_language
+    native = user.native_language or body.native_language
 
     texts = [l.text for l in lines]
     llm_limit = body.max_llm_lines

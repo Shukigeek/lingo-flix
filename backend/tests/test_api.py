@@ -222,7 +222,8 @@ async def test_smart_srt_and_self_test_heuristic(auth_client):
 
 
 @pytest.mark.asyncio
-async def test_media_classify_and_validate(client):
+async def test_media_classify_and_validate(auth_client):
+    client = auth_client
     from app.services.media import classify, extract_youtube_id
 
     assert extract_youtube_id("https://www.youtube.com/watch?v=dQw4w9WgXcQ") == "dQw4w9WgXcQ"
@@ -240,3 +241,16 @@ async def test_media_classify_and_validate(client):
     assert r.json()["line_count"] == 5
     r = await client.post("/api/v1/media/srt/shift", params={"srt": FRIENDS_SRT, "offset_ms": 1500})
     assert "00:00:02,500 --> 00:00:04,500" in r.text
+
+
+@pytest.mark.asyncio
+async def test_expensive_endpoints_require_auth(client):
+    # LLM/media endpoints must not be callable anonymously (they spend
+    # server API keys / bandwidth). /health stays open.
+    assert (await client.get("/health")).status_code == 200
+    r = await client.post("/api/v1/ai/explain", json={"text": "hello", "language": "en", "native_language": "he"})
+    assert r.status_code == 401
+    r = await client.post("/api/v1/media/resolve", json={"url": "https://cdn.example.com/a/b/movie.mp4"})
+    assert r.status_code == 401
+    r = await client.get("/api/v1/media/opensubtitles/search", params={"query": "friends"})
+    assert r.status_code == 401

@@ -1,3 +1,10 @@
+"""DEPRECATED legacy backend - do not deploy.
+
+This was the first prototype: it uses the removed openai.ChatCompletion API
+and placeholder endpoints. The real backend is backend/app (FastAPI, JWT
+auth, tests). Kept only for reference; delete once nothing imports it.
+"""
+
 from fastapi import FastAPI, Depends, HTTPException
 from sqlalchemy.orm import Session
 import database
