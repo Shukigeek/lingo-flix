@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LingoFlix — הורדת גרסאות</title>
+<style>
+  :root{--orange:#FF9600;--orange-dark:#E68600;--green:#58CC02;--green-dark:#46A302;--bg:#FFFDF9;--text:#3E2723;--muted:#795548;--card:#fff;--shadow:0 5px 15px rgba(0,0,0,.06)}
+  *{margin:0;padding:0;box-sizing:border-box;font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif}
+  body{background:var(--bg);color:var(--text);line-height:1.5}
+  .container{max-width:900px;margin:0 auto;padding:0 16px 48px}
+  header{text-align:center;padding:44px 0 24px;background:radial-gradient(circle at top left,#FFF5E6 0%,transparent 45%)}
+  .logo{font-size:52px;display:inline-block;animation:bounce 2s infinite}
+  @keyframes bounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+  h1{font-size:2.2rem;font-weight:800}h1 span{color:var(--orange)}
+  .tagline{color:#6D4C41;margin:8px auto 22px;max-width:560px}
+  .btn{display:inline-flex;align-items:center;gap:8px;padding:13px 28px;border-radius:50px;font-weight:bold;text-decoration:none;border:none;cursor:pointer;font-size:1rem;transition:transform .2s}
+  .btn:hover{transform:translateY(-2px)}
+  .btn-green{background:var(--green);color:#fff;box-shadow:0 4px 0 var(--green-dark)}
+  .btn-orange{background:var(--orange);color:#fff;box-shadow:0 4px 0 var(--orange-dark)}
+  .btn[disabled]{opacity:.5;pointer-events:none}
+  .toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between;margin:26px 0 16px}
+  .toolbar label{font-weight:bold}
+  select{padding:10px 14px;border-radius:12px;border:2px solid #FFE0B2;background:#fff;font-size:1rem;color:var(--text)}
+  .card{background:var(--card);border-radius:18px;box-shadow:var(--shadow);padding:20px;margin-bottom:16px;border:1px solid rgba(0,0,0,.03)}
+  .card-head{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+  .version{font-size:1.25rem;font-weight:800}
+  .badges{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+  .badge{background:#FFF3E0;color:#E65100;border-radius:50px;padding:3px 12px;font-size:.85rem;font-weight:bold}
+  .badge.branch{background:#E8F5E9;color:#2E7D32}
+  .badge.latest{background:var(--green);color:#fff}
+  .date{color:var(--muted);font-size:.9rem}
+  .changelog{margin-top:12px;background:#FFF8E1;border-radius:12px;padding:12px 16px;white-space:pre-wrap;word-break:break-word;font-size:.95rem}
+  .empty{text-align:center;color:var(--muted);padding:48px 16px}
+  .empty .big{font-size:44px;margin-bottom:10px}
+  footer{text-align:center;color:var(--muted);font-size:.9rem;margin-top:32px}
+  a{color:var(--orange-dark)}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">🍿</div>
+  <h1>Lingo<span>Flix</span> — גרסאות</h1>
+  <p class="tagline">כל ה־APK־ים שכבר נבנו, מאיזה ענף כל אחד ומה השתנה בו. בוחרים ומורידים.</p>
+  <a id="latestBtn" class="btn btn-green" href="#" disabled>⬇️ הורד את הגרסה האחרונה</a>
+</header>
+<div class="container">
+  <div class="toolbar">
+    <label for="branchFilter">סינון לפי ענף:</label>
+    <select id="branchFilter"><option value="">כל הענפים</option></select>
+  </div>
+  <div id="list"><div class="empty"><div class="big">⏳</div>טוען גרסאות…</div></div>
+  <footer>נבנה אוטומטית ב־CI ומתפרסם ב־<a id="releasesLink" href="#" target="_blank" rel="noopener">GitHub Releases</a></footer>
+</div>
+<script>
+const REPO_OWNER = 'Shukigeek';
+const REPO_NAME = 'lingo-flix';
+const API = `https://api.github.com/repos/${REPO_OWNER}/${REPO_NAME}`;
+document.getElementById('releasesLink').href = `https://github.com/${REPO_OWNER}/${REPO_NAME}/releases`;
+
+function branchOf(release){
+  const body = release.body || '';
+  const m = body.match(/Branch:\s*`?([^\s`]+)`?/i);
+  if (m) return m[1];
+  const tag = release.tag_name || '';
+  const t = tag.match(/^build-(.+)-\d+$/);
+  if (t) return t[1];
+  return 'master';
+}
+function apkAsset(release){
+  return (release.assets || []).find(a => a.name.toLowerCase().endsWith('.apk'));
+}
+function esc(s){const d=document.createElement('div');d.textContent=s||'';return d.innerHTML;}
+function fmtDate(iso){
+  try{return new Date(iso).toLocaleString('he-IL',{dateStyle:'medium',timeStyle:'short'});}catch(e){return iso;}
+}
+function fmtSize(bytes){
+  if(!bytes) return '';
+  return (bytes/1048576).toFixed(1) + ' MB';
+}
+
+let allReleases = [];
+function render(filter){
+  const list = document.getElementById('list');
+  const items = allReleases.filter(r => !filter || branchOf(r) === filter);
+  if (!items.length){
+    list.innerHTML = '<div class="empty"><div class="big">📭</div>אין עדיין גרסאות בנויות להצגה.<br>ברגע שבנייה תתפרסם ל־Releases, היא תופיע כאן.</div>';
+    return;
+  }
+  list.innerHTML = items.map((r,i) => {
+    const apk = apkAsset(r);
+    const branch = branchOf(r);
+    const notes = (r.body || '').replace(/Branch:\s*`?[^\s`]+`?/i,'').trim();
+    return `<div class="card">
+      <div class="card-head">
+        <div>
+          <div class="version">${esc(r.name || r.tag_name)}</div>
+          <div class="badges">
+            ${i===0 && !filter ? '<span class="badge latest">האחרונה</span>' : ''}
+            <span class="badge branch">🌿 ${esc(branch)}</span>
+            <span class="badge">${esc(r.tag_name)}</span>
+            ${apk ? `<span class="badge">${fmtSize(apk.size)}</span>` : ''}
+          </div>
+        </div>
+        <div style="text-align:left">
+          <div class="date">${fmtDate(r.published_at || r.created_at)}</div>
+          ${apk ? `<a class="btn btn-orange" href="${apk.browser_download_url}">⬇️ הורד APK</a>`
+                : `<a class="btn btn-orange" href="${r.html_url}" target="_blank" rel="noopener">פתח ב־GitHub</a>`}
+        </div>
+      </div>
+      ${notes ? `<div class="changelog">${esc(notes)}</div>` : ''}
+    </div>`;
+  }).join('');
+}
+
+fetch(`${API}/releases?per_page=50`)
+  .then(res => { if(!res.ok) throw new Error(res.status); return res.json(); })
+  .then(releases => {
+    allReleases = releases.filter(r => !r.draft);
+    const branches = [...new Set(allReleases.map(branchOf))].sort();
+    const sel = document.getElementById('branchFilter');
+    branches.forEach(b => { const o=document.createElement('option'); o.value=b; o.textContent=b; sel.appendChild(o); });
+    sel.addEventListener('change', () => render(sel.value));
+    const latest = allReleases.map(apkAsset).find(Boolean);
+    if (latest){
+      const btn = document.getElementById('latestBtn');
+      btn.href = latest.browser_download_url;
+      btn.removeAttribute('disabled');
+    }
+    render('');
+  })
+  .catch(() => {
+    document.getElementById('list').innerHTML =
+      `<div class="empty"><div class="big">⚠️</div>לא הצלחנו לטעון גרסאות מה־API.<br>
+       אפשר לראות ולהוריד ישירות מ־<a href="https://github.com/${REPO_OWNER}/${REPO_NAME}/releases" target="_blank" rel="noopener">GitHub Releases</a>.</div>`;
+  });
+</script>
+</body>
+</html>
