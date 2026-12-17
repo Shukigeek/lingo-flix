@@ -138,6 +138,14 @@ fun DashboardScreen(
                     }
 
                     item {
+                        DailyMissionCard(onStartMission = onRandomSentences)
+                    }
+
+                    item {
+                        StrengthsWeaknessesCard()
+                    }
+
+                    item {
                         // Quick Actions Section
                         Surface(
                             color = Color.White.copy(alpha = 0.85f),
