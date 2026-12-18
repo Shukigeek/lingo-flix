@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LingoFlix — תצוגת Scene Quest</title>
+<style>
+:root{--orange:#FF9600;--orange-dark:#E68600;--green:#58CC02;--green-dark:#46A302;--red:#FF4B4B;--bg:#FFFDF9;--text:#3E2723;--muted:#795548;--card:#fff;--shadow:0 6px 20px rgba(62,39,35,.08)}
+*{margin:0;padding:0;box-sizing:border-box;font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;-webkit-tap-highlight-color:transparent}
+body{background:var(--bg);color:var(--text);line-height:1.5}
+.container{max-width:760px;margin:0 auto;padding:0 14px 56px}
+header{text-align:center;padding:34px 0 18px;background:radial-gradient(circle at top left,#FFF5E6 0%,transparent 45%)}
+.logo{font-size:52px;display:inline-block;animation:bounce 2s infinite}
+@keyframes bounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+h1{font-size:2.1rem;font-weight:800}h1 span{color:var(--orange)}
+.tagline{color:#6D4C41;margin:6px auto 4px;max-width:520px}
+.badge-fixed{display:inline-block;background:#E8F5E9;color:#2E7D32;border-radius:50px;padding:3px 14px;font-size:.85rem;font-weight:bold;margin-top:8px}
+.card{background:var(--card);border-radius:20px;box-shadow:var(--shadow);padding:18px;margin:16px 0;border:1px solid rgba(0,0,0,.03)}
+.card h2{font-size:1.15rem;margin-bottom:6px}
+.card p{color:var(--muted);font-size:.95rem}
+.upload-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
+@media(max-width:560px){.upload-grid{grid-template-columns:1fr}}
+.drop{border:2.5px dashed #FFCC80;border-radius:16px;padding:20px 14px;text-align:center;cursor:pointer;background:#FFF8E1;transition:.2s}
+.drop:hover,.drop.over{border-color:var(--orange);background:#FFF3E0;transform:translateY(-2px)}
+.drop .icon{font-size:34px}
+.drop b{display:block;margin:6px 0 2px}
+.drop small{color:var(--muted)}
+.drop.loaded{border-style:solid;border-color:var(--green);background:#F1F8E9}
+input[type=file]{display:none}
+.player-wrap{position:relative;border-radius:18px;overflow:hidden;background:#111;aspect-ratio:16/9;box-shadow:var(--shadow)}
+video{width:100%;height:100%;display:block;background:#000}
+.demo-scene{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;padding:20px;background:linear-gradient(160deg,#1a237e 0%,#4a148c 45%,#880e4f 80%,#e65100 130%)}
+.demo-scene .moon{font-size:54px;animation:bounce 3s infinite}
+.demo-scene .scene-title{font-weight:800;font-size:1.2rem;margin-top:8px;text-shadow:0 2px 10px rgba(0,0,0,.5)}
+.demo-scene small{opacity:.85}
+.subtitle-bar{position:absolute;left:0;right:0;bottom:0;padding:26px 16px 14px;background:linear-gradient(transparent,rgba(0,0,0,.82));color:#fff;text-align:center;direction:ltr}
+.subtitle-bar .line{font-size:clamp(1.05rem,4.5vw,1.45rem);font-weight:700;text-shadow:0 2px 6px rgba(0,0,0,.8);min-height:1.5em}
+.subtitle-bar .time{font-size:.8rem;opacity:.75;direction:rtl}
+.controls{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:13px 24px;border-radius:50px;font-weight:bold;border:none;cursor:pointer;font-size:1rem;transition:transform .15s;flex:1;min-width:150px}
+.btn:active{transform:scale(.97)}
+.btn-green{background:var(--green);color:#fff;box-shadow:0 4px 0 var(--green-dark)}
+.btn-orange{background:var(--orange);color:#fff;box-shadow:0 4px 0 var(--orange-dark)}
+.btn-ghost{background:#FFF3E0;color:#E65100;box-shadow:0 4px 0 #FFE0B2}
+.hud{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.hud .stat{font-weight:800;font-size:1.05rem}
+.progress{flex:1;min-width:120px;height:16px;background:#EFEBE9;border-radius:50px;overflow:hidden}
+.progress>div{height:100%;width:0;background:linear-gradient(90deg,var(--green),#8BC34A);border-radius:50px;transition:width .5s}
+.poppy-row{display:flex;align-items:center;gap:14px;margin:14px 0}
+.poppy{font-size:56px;flex-shrink:0;transition:transform .3s}
+.poppy.happy{animation:jump .6s}
+.poppy.sad{filter:grayscale(.6);transform:rotate(-8deg)}
+@keyframes jump{0%,100%{transform:translateY(0)}40%{transform:translateY(-16px) rotate(6deg)}}
+.bubble{background:#FFF8E1;border:2px solid #FFE0B2;border-radius:16px;padding:12px 16px;font-weight:600;position:relative}
+.bubble:before{content:'';position:absolute;right:-10px;top:50%;transform:translateY(-50%);border:6px solid transparent;border-left-color:#FFE0B2}
+.sentence{direction:ltr;text-align:center;font-size:clamp(1.25rem,5.5vw,1.7rem);font-weight:800;margin:18px 0 6px;line-height:1.6}
+.sentence .blank{display:inline-block;min-width:96px;border-bottom:4px dashed var(--orange);color:var(--orange-dark);padding:0 8px}
+.sentence .blank.filled{border-bottom-style:solid}
+.hebrew-hint{text-align:center;color:var(--muted);margin-bottom:14px}
+.bank{display:grid;grid-template-columns:1fr 1fr;gap:12px;direction:ltr}
+.word{padding:16px 10px;border-radius:16px;border:2.5px solid #E0E0E0;background:#fff;font-size:1.15rem;font-weight:800;cursor:pointer;transition:.15s;box-shadow:0 3px 0 #E0E0E0;color:var(--text)}
+.word:hover{border-color:var(--orange);transform:translateY(-2px)}
+.word.correct{background:#E8F5E9;border-color:var(--green);color:#2E7D32;box-shadow:0 3px 0 var(--green-dark)}
+.word.wrong{background:#FFEBEE;border-color:var(--red);color:#C62828;box-shadow:0 3px 0 #C62828;animation:shake .4s}
+.word:disabled{cursor:default;opacity:.85}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.feedback{text-align:center;font-weight:800;font-size:1.1rem;min-height:1.6em;margin:14px 0 4px}
+.feedback.good{color:#2E7D32}.feedback.bad{color:#C62828}
+.hidden{display:none!important}
+.overlay{position:fixed;inset:0;background:rgba(62,39,35,.55);display:flex;align-items:center;justify-content:center;z-index:50;padding:18px}
+.modal{background:#fff;border-radius:24px;padding:32px 26px;text-align:center;max-width:420px;width:100%;box-shadow:0 20px 60px rgba(0,0,0,.3);animation:pop .4s}
+@keyframes pop{0%{transform:scale(.8);opacity:0}100%{transform:scale(1);opacity:1}}
+.modal .big{font-size:72px}
+.modal h2{font-size:1.7rem;margin:8px 0}
+.modal .score{font-size:1.15rem;font-weight:700;color:var(--muted);margin-bottom:20px;line-height:1.9}
+.confetti{position:fixed;top:-12px;width:10px;height:16px;z-index:60;animation:fall linear forwards;border-radius:2px}
+@keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
+footer{text-align:center;color:var(--muted);font-size:.88rem;margin-top:26px;line-height:1.9}
+footer a{color:var(--orange-dark);font-weight:bold}
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <div class="logo">🍿</div>
+    <h1>Lingo<span>Flix</span> Scene Quest</h1>
+    <p class="tagline">לומדים שפה מהסרט שאוהבים: מעלים וידאו וכתוביות, צופים, והחידון נולד מהסצנה עצמה.</p>
+    <span class="badge-fixed">📍 דף תצוגה קבוע — תמיד אותו קישור</span>
+  </header>
+
+  <section class="card">
+    <h2>🎬 הסרט שלך</h2>
+    <p>הקבצים נשארים על המכשיר שלך בלבד, שום דבר לא עולה לשרת. אין קובץ? הסצנה לדוגמה כבר רצה למטה.</p>
+    <div class="upload-grid">
+      <label class="drop" id="videoDrop">
+        <div class="icon">🎞️</div><b>העלה וידאו</b><small id="videoName">סרט או קטע מהמכשיר</small>
+        <input type="file" id="videoInput" accept="video/*">
+      </label>
+      <label class="drop" id="srtDrop">
+        <div class="icon">💬</div><b>העלה כתוביות SRT</b><small id="srtName">אופציונלי, לחידון מהסרט שלך</small>
+        <input type="file" id="srtInput" accept=".srt,text/plain">
+      </label>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="player-wrap">
+      <video id="player" controls playsinline class="hidden"></video>
+      <div class="demo-scene" id="demoScene">
+        <div class="moon">🌙</div>
+        <div class="scene-title">סצנה לדוגמה</div>
+        <small>העלה וידאו כדי לצפות בסרט שלך במקום</small>
+      </div>
+      <div class="subtitle-bar">
+        <div class="line" id="subtitleLine" dir="ltr"></div>
+        <div class="time" id="subtitleTime"></div>
+      </div>
+    </div>
+    <div class="controls">
+      <button class="btn btn-ghost" id="demoBtn">▶️ נגן סצנת דוגמה</button>
+      <button class="btn btn-orange" id="quizBtn">🎯 חידון מהסצנה</button>
+    </div>
+  </section>
+
+  <section class="card" id="quizCard">
+    <div class="hud">
+      <span class="stat" id="hearts">❤️❤️❤️</span>
+      <div class="progress"><div id="progressBar"></div></div>
+      <span class="stat">⭐ <span id="xp">0</span> XP</span>
+      <span class="stat">🔥 <span id="streak">0</span></span>
+    </div>
+    <div class="poppy-row">
+      <div class="poppy" id="poppy">🍿</div>
+      <div class="bubble" id="poppyText">שלום! אני פופי. צפה בסצנה, ואז לחץ "חידון מהסצנה" ונראה כמה הבנת.</div>
+    </div>
+    <div id="quizArea" class="hidden">
+      <div class="sentence" id="sentence" dir="ltr"></div>
+      <div class="hebrew-hint" id="hint"></div>
+      <div class="bank" id="bank"></div>
+      <div class="feedback" id="feedback"></div>
+      <div class="controls">
+        <button class="btn btn-green hidden" id="nextBtn">המשך ▶️</button>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    הגרסה הישנה והיציבה לא נגענו בה — זה דף תצוגה לניסויים בלבד.<br>
+    <a href="builds.html">הורדת גרסאות</a> · <a href="index.html">דף הבית</a>
+  </footer>
+</div>
+
+<div class="overlay hidden" id="celebration">
+  <div class="modal">
+    <div class="big">🏆</div>
+    <h2>הסצנה הושלמה!</h2>
+    <div class="score" id="finalScore"></div>
+    <button class="btn btn-green" id="againBtn" style="width:100%">עוד סצנה 🍿</button>
+  </div>
+</div>
+
+<script>
+const demoCues=[
+ {start:0,end:4,text:"I really don't understand what happened here.",he:"אני באמת לא מבין מה קרה כאן"},
+ {start:4,end:8,text:"We need to find the hidden treasure tonight.",he:"אנחנו צריכים למצוא את האוצר החבוי הלילה"},
+ {start:8,end:12,text:"She promised to wait for me at the station.",he:"היא הבטיחה לחכות לי בתחנה"},
+ {start:12,end:16,text:"The brave knight crossed the dark forest alone.",he:"האביר האמיץ חצה את היער האפל לבדו"},
+ {start:16,end:20,text:"Can you believe this amazing view from here?",he:"אתה מאמין לנוף המדהים הזה מכאן?"},
+ {start:20,end:24,text:"He whispered a secret that changed everything.",he:"הוא לחש סוד ששינה הכול"},
+ {start:24,end:28,text:"Tomorrow we sail across the ocean together.",he:"מחר נפליג יחד מעבר לאוקיינוס"},
+ {start:28,end:32,text:"The little dragon learned how to fly today.",he:"הדרקון הקטן למד לעוף היום"},
+ {start:32,end:36,text:"Nobody expected the surprise party last night.",he:"אף אחד לא ציפה למסיבת ההפתעה אמש"},
+ {start:36,end:40,text:"You are stronger than you think, my friend.",he:"אתה חזק יותר ממה שאתה חושב, חברי"}
+];
+const fallbackWords=["understand","treasure","station","forest","amazing","secret","ocean","dragon","surprise","stronger","happened","promised","whispered","together","believe","tonight"];
+let cues=demoCues.slice(), usingDemo=true, demoTimer=null, demoStart=0;
+let hearts=3,xp=0,streak=0,answered=0,correctCount=0,current=null,quizOrder=[],quizIdx=0;
+const $=id=>document.getElementById(id);
+const player=$('player');
+
+function fmt(t){const m=Math.floor(t/60),s=Math.floor(t%60);return m+':'+String(s).padStart(2,'0')}
+function cueAt(t){return cues.find(c=>t>=c.start&&t<c.end)||null}
+function showCue(c,t){
+  $('subtitleLine').textContent=c?c.text:'';
+  $('subtitleTime').textContent=c?(fmt(c.start)+' – '+fmt(c.end)):'';
+}
+showCue(demoCues[0],0);
+
+$('demoBtn').onclick=()=>{
+  if(!usingDemo){player.play();return}
+  clearInterval(demoTimer);demoStart=Date.now();
+  $('poppyText').textContent='צופה איתך... שים לב לכתוביות 👀';
+  demoTimer=setInterval(()=>{
+    const t=(Date.now()-demoStart)/1000;
+    if(t>=40){clearInterval(demoTimer);showCue(demoCues[demoCues.length-1]);$('poppyText').textContent='סיימנו לצפות! עכשיו החידון 🎯';return}
+    showCue(cueAt(t),t);
+  },200);
+};
+
+$('videoInput').onchange=e=>{
+  const f=e.target.files[0];if(!f)return;
+  usingDemo=false;clearInterval(demoTimer);
+  player.src=URL.createObjectURL(f);
+  player.classList.remove('hidden');$('demoScene').classList.add('hidden');
+  $('videoDrop').classList.add('loaded');$('videoName').textContent=f.name;
+  $('demoBtn').textContent='▶️ נגן';
+  $('poppyText').textContent='איזה סרט! צפה קצת, ואז נבדוק מה הבנת 🎬';
+  player.play().catch(()=>{});
+};
+player.addEventListener('timeupdate',()=>{if(!usingDemo)showCue(cueAt(player.currentTime),player.currentTime)});
+
+function parseSrt(txt){
+  const out=[];
+  txt.replace(/\r/g,'').split(/\n\n+/).forEach(block=>{
+    const lines=block.trim().split('\n');
+    const ti=lines.findIndex(l=>l.includes('-->'));
+    if(ti<0)return;
+    const m=lines[ti].match(/(\d+):(\d+):(\d+)[,.](\d+)\s*-->\s*(\d+):(\d+):(\d+)[,.](\d+)/);
+    if(!m)return;
+    const start=(+m[1])*3600+(+m[2])*60+(+m[3])+(+m[4])/1000;
+    const end=(+m[5])*3600+(+m[6])*60+(+m[7])+(+m[8])/1000;
+    const text=lines.slice(ti+1).join(' ').replace(/<[^>]+>/g,'').trim();
+    if(text)out.push({start,end,text});
+  });
+  return out;
+}
+$('srtInput').onchange=e=>{
+  const f=e.target.files[0];if(!f)return;
+  f.text().then(txt=>{
+    const parsed=parseSrt(txt);
+    if(parsed.length){cues=parsed;$('srtDrop').classList.add('loaded');$('srtName').textContent=f.name+' · '+parsed.length+' שורות';
+      $('poppyText').textContent='כתוביות נטענו! החידון ייבנה מהסרט שלך 💬';}
+    else $('poppyText').textContent='לא הצלחתי לקרוא את קובץ הכתוביות 😕';
+  });
+};
+['videoDrop','srtDrop'].forEach(id=>{
+  const el=$(id);
+  el.addEventListener('dragover',e=>{e.preventDefault();el.classList.add('over')});
+  el.addEventListener('dragleave',()=>el.classList.remove('over'));
+  el.addEventListener('drop',e=>{e.preventDefault();el.classList.remove('over');
+    const input=el.querySelector('input');input.files=e.dataTransfer.files;input.dispatchEvent(new Event('change'));});
+});
+
+function shuffle(a){return a.map(x=>[Math.random(),x]).sort((p,q)=>p[0]-q[0]).map(p=>p[1])}
+function wordsOf(text){return text.replace(/[^A-Za-z' ]/g,' ').split(/\s+/).filter(w=>w.length>=4)}
+function makeQuestion(cue){
+  const ws=wordsOf(cue.text);
+  if(!ws.length)return null;
+  const answer=ws.slice().sort((a,b)=>b.length-a.length)[0];
+  let pool=[];
+  cues.forEach(c=>wordsOf(c.text).forEach(w=>{if(w.toLowerCase()!==answer.toLowerCase())pool.push(w)}));
+  pool=pool.concat(fallbackWords.filter(w=>w.toLowerCase()!==answer.toLowerCase()));
+  pool=[...new Set(pool.map(w=>w.toLowerCase()))];
+  pool.sort((a,b)=>Math.abs(a.length-answer.length)-Math.abs(b.length-answer.length));
+  const distractors=shuffle(pool.slice(0,10)).slice(0,3);
+  return {cue,answer,choices:shuffle([answer,...distractors])};
+}
+function updateHud(){
+  $('hearts').textContent='❤️'.repeat(Math.max(hearts,0))+'🖤'.repeat(Math.max(3-hearts,0));
+  $('xp').textContent=xp;$('streak').textContent=streak;
+  $('progressBar').style.width=(answered/10*100)+'%';
+}
+function startQuiz(){
+  if(!usingDemo)player.pause();clearInterval(demoTimer);
+  hearts=3;xp=0;streak=0;answered=0;correctCount=0;quizIdx=0;
+  const usable=cues.filter(c=>wordsOf(c.text).length>=3);
+  quizOrder=shuffle(usable.length?usable:demoCues).slice(0,10);
+  $('quizArea').classList.remove('hidden');
+  $('quizCard').scrollIntoView({behavior:'smooth'});
+  nextQuestion();
+}
+function nextQuestion(){
+  if(answered>=10||hearts<=0||quizIdx>=quizOrder.length)return finish();
+  current=makeQuestion(quizOrder[quizIdx++]);
+  if(!current)return nextQuestion();
+  const blanked=current.cue.text.replace(new RegExp('\\b'+current.answer.replace(/'/g,"\\'")+'\\b','i'),'<span class="blank" id="blank">?</span>');
+  $('sentence').innerHTML=blanked;
+  $('hint').textContent=current.cue.he?('💡 '+current.cue.he):'בחר את המילה החסרה';
+  $('feedback').textContent='';$('feedback').className='feedback';
+  $('nextBtn').classList.add('hidden');
+  $('poppy').className='poppy';
+  $('poppyText').textContent=['איזו מילה חסרה כאן? 🤔','שמעת את זה בסצנה!','בטוח שאתה יודע את זה 💪','קח את הזמן, בלי הקלדה'][answered%4];
+  const bank=$('bank');bank.innerHTML='';
+  current.choices.forEach(w=>{
+    const b=document.createElement('button');b.className='word';b.textContent=w;
+    b.onclick=()=>answer(b,w);bank.appendChild(b);
+  });
+  updateHud();
+}
+function answer(btn,word){
+  const ok=word.toLowerCase()===current.answer.toLowerCase();
+  document.querySelectorAll('.word').forEach(b=>{
+    b.disabled=true;
+    if(b.textContent.toLowerCase()===current.answer.toLowerCase())b.classList.add('correct');
+  });
+  const blank=$('blank');if(blank){blank.textContent=current.answer;blank.classList.add('filled')}
+  answered++;
+  if(ok){correctCount++;streak++;xp+=10+Math.min(streak*2,10);
+    $('feedback').textContent='🎉 נכון! +'+(10+Math.min(streak*2,10))+' XP';$('feedback').className='feedback good';
+    $('poppy').className='poppy happy';$('poppyText').textContent=['בול! 🎯','ידעתי שתצליח!','ככה לומדים מסרטים 🍿'][correctCount%3];
+  }else{hearts--;streak=0;btn.classList.add('wrong');
+    $('feedback').textContent='המילה הנכונה: '+current.answer;$('feedback').className='feedback bad';
+    $('poppy').className='poppy sad';$('poppyText').textContent='לא נורא, ככה המילה נחרטת בזיכרון 💡';
+  }
+  updateHud();
+  $('nextBtn').classList.remove('hidden');
+  $('nextBtn').textContent=(answered>=10||hearts<=0)?'לסיכום 🏆':'המשך ▶️';
+}
+$('nextBtn').onclick=nextQuestion;
+$('quizBtn').onclick=startQuiz;
+function finish(){
+  $('finalScore').innerHTML='ענית נכון על '+correctCount+' מתוך '+answered+'<br>⭐ '+xp+' XP · '+$('hearts').textContent;
+  $('celebration').classList.remove('hidden');
+  $('poppyText').textContent='כל הכבוד! עוד סצנה כזו כל יום ואתה טס 🚀';
+  const colors=['#FF9600','#58CC02','#FF4B4B','#1CB0F6','#FFC800'];
+  for(let i=0;i<60;i++){const c=document.createElement('div');c.className='confetti';
+    c.style.left=Math.random()*100+'vw';c.style.background=colors[i%colors.length];
+    c.style.animationDuration=(2+Math.random()*2)+'s';c.style.animationDelay=(Math.random()*.8)+'s';
+    document.body.appendChild(c);setTimeout(()=>c.remove(),5000);}
+}
+$('againBtn').onclick=()=>{$('celebration').classList.add('hidden');startQuiz()};
+updateHud();
+</script>
+</body>
+</html>
