@@ -290,15 +290,9 @@ fun VideoPlayerRouter(vm: MainViewModel, db: AppDatabase) {
 fun SettingsRouter(vm: MainViewModel) {
     val context = androidx.compose.ui.platform.LocalContext.current
     SettingsScreen(
-        currentGeminiApiKey = SecurityUtils.getUserApiKey(context, vm.currentUser.id) ?: "",
-        currentTmdbApiKey = SecurityUtils.getTmdbApiKey(context, vm.currentUser.id) ?: "",
-        currentAnthropicApiKey = SecurityUtils.getAnthropicApiKey(context, vm.currentUser.id) ?: "",
-        currentOpenAiApiKey = SecurityUtils.getOpenAiApiKey(context, vm.currentUser.id) ?: "",
-        onSaveKeys = { gemini, tmdb, anthropic, openai ->
-            SecurityUtils.saveUserApiKey(context, vm.currentUser.id, gemini)
-            SecurityUtils.saveTmdbApiKey(context, vm.currentUser.id, tmdb)
-            SecurityUtils.saveAnthropicApiKey(context, vm.currentUser.id, anthropic)
-            SecurityUtils.saveOpenAiApiKey(context, vm.currentUser.id, openai)
+        currentApiKey = SecurityUtils.getUserApiKey(context, vm.currentUser.id) ?: "",
+        onSaveApiKey = { key ->
+            SecurityUtils.saveUserApiKey(context, vm.currentUser.id, key)
         },
         onBack = { vm.navigateBack() }
     )

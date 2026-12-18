@@ -13,5 +13,6 @@ data class VideoMetadata(
     val thumbnailPath: String? = null,
     val lastWatchedMs: Long = 0,
     val isFavorite: Boolean = false,
-    val tags: String? = null // Comma separated tags
+    val tags: String? = null, // Comma separated tags
+    val isLinked: Boolean = false
 )

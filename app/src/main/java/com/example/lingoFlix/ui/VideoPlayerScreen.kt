@@ -80,7 +80,8 @@ fun VideoPlayerScreen(
     difficulty: String = "קל",
     onCorrectAnswer: (Int) -> Unit = {},
     userId: String = "guest",
-    quizType: String = "typing"
+    quizType: String = "typing",
+    onSaveWord: (String, String?) -> Unit = { _, _ -> }
 ) {
     val context = LocalContext.current
     val activity = context as? ComponentActivity
