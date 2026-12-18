@@ -86,6 +86,9 @@ video{width:100%;aspect-ratio:16/9;display:block;background:#000}
 .micBtn.rec{background:var(--red);animation:pulse 1s infinite}
 @keyframes pulse{50%{opacity:.6}}
 .scoreBar{height:12px;background:#F3E7D3;border-radius:99px;overflow:hidden}.scoreBar>i{display:block;height:100%;background:linear-gradient(90deg,var(--orange),var(--green));transition:width .5s}
+.notice{background:#FFF4E0;border:2px dashed var(--orange);border-radius:14px;padding:14px;margin-top:12px}
+.demoBadge{font-size:1rem;font-weight:900;background:rgba(0,0,0,.55);border-radius:999px;padding:6px 16px;margin-top:10px}
+textarea{min-height:84px;resize:vertical}
 .toast{position:fixed;bottom:22px;inset-inline:0;text-align:center;z-index:99;pointer-events:none}
 .toast span{background:#3E2723;color:#fff;border-radius:999px;padding:10px 20px;font-weight:800;box-shadow:var(--shadow)}
 @media(max-width:560px){.sentence{font-size:1.15rem}.subLine{font-size:1.05rem}.grid{grid-template-columns:repeat(auto-fill,minmax(138px,1fr))}}
@@ -127,6 +130,11 @@ video{width:100%;aspect-ratio:16/9;display:block;background:#000}
       <select id="targetFolder" style="width:auto;flex:1"></select>
     </div>
     <div class="muted" id="pendingInfo" style="margin-top:8px"></div>
+    <details style="margin-top:12px">
+      <summary style="font-weight:900;cursor:pointer">✍️ או הדבק כתוביות ידנית (לפני בחירת הווידאו)</summary>
+      <p class="muted" style="margin:8px 0">אפשר להדביק תוכן SRT מלא, או שורת כתובית אחת בכל שורה. בלי כתוביות לא יוצגו כתוביות ולא יהיה חידון על הסרט שלך.</p>
+      <textarea id="pasteSubsLibrary" dir="ltr" placeholder="Paste subtitles here, one line per subtitle..."></textarea>
+    </details>
   </div>
   <div class="card">
     <div class="row"><h2 style="flex:1" id="libTitle">כל הסרטים</h2>
@@ -137,7 +145,7 @@ video{width:100%;aspect-ratio:16/9;display:block;background:#000}
 </section>
 <section id="view-player" class="view">
   <div class="playerWrap" id="playerWrap">
-    <div class="demoScene" id="demoScene">🍿</div>
+    <div class="demoScene" id="demoScene"><div style="text-align:center">🍿<div class="demoBadge">סצנת דוגמה (דמו) — זה לא הסרט שלך</div></div></div>
     <video id="video" playsinline style="display:none"></video>
     <div class="subOverlay"><div class="subLine" id="subLine" dir="ltr"></div></div>
     <div class="wordPop" id="wordPop"></div>
@@ -151,12 +159,22 @@ video{width:100%;aspect-ratio:16/9;display:block;background:#000}
     </div>
   </div>
   <div class="card">
-    <h3 id="nowTitle">סצנת דוגמה</h3>
+    <h3 id="nowTitle">🎬 סצנת דוגמה (דמו)</h3>
     <p class="muted">💡 לחץ על כל מילה בכתוביות: הסרט ייעצר ותקבל תרגום, כמו בדואולינגו. אפשר לשמור מילים לרשימת המילים שלי.</p>
     <div class="row" style="margin-top:10px">
       <button class="btn orange" onclick="showView('quiz')">🎮 לחידון על הסצנה</button>
       <button class="btn blue" onclick="showView('chat')">🤖 לדבר על הסצנה</button>
     </div>
+    <div class="notice" id="subNotice" style="display:none">
+      <h3>💬 לסרט שלך עדיין אין כתוביות</h3>
+      <p class="muted">לכן לא מוצגות כתוביות ולא נבנה חידון — לא נדביק לך כתוביות של סצנה אחרת. צרף קובץ SRT של הסרט הזה, או הדבק את הכתוביות ידנית, והחידון ייבנה רק מהן.</p>
+      <div class="row" style="margin-top:10px">
+        <label class="btn" style="cursor:pointer">💬 צרף קובץ SRT<input type="file" id="attachSrtFile" accept=".srt,.vtt,.txt" hidden></label>
+      </div>
+      <textarea id="pasteSubsPlayer" dir="ltr" placeholder="Paste subtitles here, one line per subtitle, or full SRT content..." style="margin-top:10px"></textarea>
+      <div class="row" style="margin-top:8px"><button class="btn orange small" id="applyPasteBtn">✅ השתמש בכתוביות שהדבקתי</button></div>
+    </div>
+    <div class="row" style="margin-top:10px"><button class="btn ghost small" id="backDemoBtn" style="display:none">🍿 חזרה לסצנת הדוגמה (דמו)</button></div>
     <div id="savedWords" style="margin-top:12px"></div>
   </div>
 </section>
@@ -169,6 +187,7 @@ video{width:100%;aspect-ratio:16/9;display:block;background:#000}
       <button data-q="order">🔀 סידור משפט</button>
       <button data-q="type">⌨️ הקלדה (קשה)</button>
     </div>
+    <div class="muted" id="quizSource" style="margin:8px 0"></div>
     <div id="quizBody"></div>
     <div class="feedback" id="quizFeedback"></div>
     <div class="row" style="justify-content:center;margin-top:8px">
@@ -180,6 +199,7 @@ video{width:100%;aspect-ratio:16/9;display:block;background:#000}
   <div class="card">
     <h2>🤖 שיחה על הסצנה עם פופי</h2>
     <p class="muted">פופי ישאל אותך על מה שראית ויבדוק כמה הבנת. אפשר לענות בהקלדה או בקול 🎤. זה סוכן תצוגה מקומי בדפדפן; באפליקציה זה יהיה AI אמיתי.</p>
+    <div class="muted" id="chatSource" style="margin:8px 0"></div>
     <div style="margin:12px 0"><div class="muted">מד הבנה</div><div class="scoreBar"><i id="understandBar" style="width:0%"></i></div></div>
     <div class="chatLog" id="chatLog"></div>
     <div class="chatRow">
@@ -217,7 +237,8 @@ const SAMPLE=[
  {start:20,end:24,text:"I hope they find the key before the morning."},
  {start:24,end:28,text:"This story is beautiful. I really love it."},
  {start:28,end:32,text:"Now I understand the scene much better!"}];
-let subs=SAMPLE.slice(),currentTitle="סצנת דוגמה",demoTime=0,demoTimer=null,playing=false;
+let subs=SAMPLE.slice(),currentTitle="סצנת דוגמה (דמו)",demoTime=0,demoTimer=null,playing=false;
+let isDemo=true,currentItemId=null,subsSource="demo";
 let folders=store.get('folders',[{id:'all',name:'הכול',icon:'📚'},{id:'movies',name:'סרטים',icon:'🎬'},{id:'series',name:'סדרות',icon:'📺'},{id:'news',name:'חדשות',icon:'📰'},{id:'fav',name:'מועדפים',icon:'⭐'}]);
 let library=store.get('library',[]);
 let activeFolder='all',pendingVideo=null,pendingSrt=null;
@@ -252,24 +273,26 @@ function idbPut(id,blob){return new Promise(res=>{if(!idb)return res(false);try{
 function idbGet(id){return new Promise(res=>{if(!idb)return res(null);try{const rq=idb.transaction('videos').objectStore('videos').get(id);rq.onsuccess=()=>res(rq.result||null);rq.onerror=()=>res(null)}catch(e){res(null)}})}
 function idbDel(id){if(idb)try{idb.transaction('videos','readwrite').objectStore('videos').delete(id)}catch(e){}}
 $('#videoFile').onchange=e=>{pendingVideo=e.target.files[0]||null;updatePending()};
-$('#srtFile').onchange=async e=>{const f=e.target.files[0];pendingSrt=f?parseSrt(await f.text()):null;updatePending()};
+$('#srtFile').onchange=async e=>{const f=e.target.files[0];pendingSrt=f?parseSubtitleText(await f.text()):null;updatePending()};
 function updatePending(){$('#pendingInfo').textContent=(pendingVideo?'🎥 '+pendingVideo.name:'')+(pendingSrt?' · 💬 '+pendingSrt.length+' שורות כתוביות':'');
   if(pendingVideo)addToLibrary()}
 async function addToLibrary(){
   const file=pendingVideo,id='v'+Date.now();
-  const item={id,title:file.name.replace(/\.[^.]+$/,''),folder:$('#targetFolder').value||'movies',size:file.size,added:Date.now(),progress:0,subs:pendingSrt||null,duration:0};
+  const item={id,title:file.name.replace(/\.[^.]+$/,''),folder:$('#targetFolder').value||'movies',size:file.size,added:Date.now(),progress:0,subs:pendingSrt||parseSubtitleText($('#pasteSubsLibrary').value)||null,duration:0};
   library.unshift(item);saveLib();renderFolders();renderGrid();
   const ok=await idbPut(id,file);
   toast(ok?'נשמר בספרייה במכשיר 📚':'נוסף לספרייה (הקובץ גדול לשמירה, יישאר לסשן הזה)');
-  pendingVideo=null;pendingSrt=null;$('#pendingInfo').textContent='';
+  pendingVideo=null;pendingSrt=null;$('#pendingInfo').textContent='';$('#pasteSubsLibrary').value='';
   openVideo(id,file);
 }
 async function openVideo(id,fileBlob){
   const item=library.find(v=>v.id===id);if(!item)return;
   let blob=fileBlob||await idbGet(id);
   if(!blob){toast('בחר שוב את קובץ הווידאו כדי לצפות');return}
-  currentTitle=item.title;if(item.subs&&item.subs.length)subs=item.subs;
+  currentTitle=item.title;isDemo=false;currentItemId=item.id;
+  setSubs(item.subs&&item.subs.length?item.subs:[],item.subs&&item.subs.length?'own':'none');
   loadVideoBlob(blob,item);showView('player');
+  if(!subs.length)toast('לסרט הזה אין כתוביות עדיין — צרף SRT או הדבק כתוביות בנגן 💬');
 }
 function parseSrt(txt){
   const out=[];const blocks=txt.replace(/\r/g,'').split(/\n\n+/);
@@ -278,6 +301,46 @@ function parseSrt(txt){
     out.push({start:+m[1]*3600+ +m[2]*60+ +m[3]+ +m[4]/1000,end:+m[5]*3600+ +m[6]*60+ +m[7]+ +m[8]/1000,text:lines.slice(ti+1).join(' ').replace(/<[^>]+>/g,'')});}
   return out;
 }
+function parseSubtitleText(txt){
+  if(!txt||!txt.trim())return null;
+  if(txt.includes('-->')){const p=parseSrt(txt);return p.length?p:null}
+  let lines=txt.replace(/\r/g,'').split('\n').map(l=>l.trim()).filter(Boolean);
+  if(lines.length===1)lines=lines[0].match(/[^.!?]+[.!?]+/g)||lines;
+  const out=lines.map((text,i)=>({start:i*4,end:i*4+4,text:text.trim()}));
+  return out.length?out:null;
+}
+function setSubs(newSubs,source){
+  subs=newSubs?newSubs.slice():[];subsSource=source;lastSubText='';qIndex=0;
+  chatQuestions=[];chatStep=0;understand=0;
+  const log=$('#chatLog');if(log)log.innerHTML='';
+  const bar=$('#understandBar');if(bar)bar.style.width='0%';
+  renderSub();renderQuiz();updateSubUI();
+}
+function updateSubUI(){
+  const has=subs.length>0;
+  $('#subNotice').style.display=(!isDemo&&!has)?'block':'none';
+  $('#backDemoBtn').style.display=isDemo?'none':'inline-block';
+  const label=isDemo?'🍿 מקור: סצנת דוגמה (דמו) — לא הסרט שלך'
+    :has?'💬 מקור: הכתוביות של "'+currentTitle+'" ('+subs.length+' שורות)'
+    :'💬 מקור: אין כתוביות לסרט "'+currentTitle+'" עדיין';
+  $('#quizSource').textContent=label;$('#chatSource').textContent=label;
+}
+function applySubsToCurrent(parsed,how){
+  if(isDemo||!currentItemId){toast('קודם פתח את הסרט שלך מהספרייה 🎬');return}
+  if(!parsed||!parsed.length){toast('לא הצלחתי לקרוא כתוביות מה'+how+' — בדוק את התוכן');return}
+  const item=library.find(v=>v.id===currentItemId);
+  if(item){item.subs=parsed;saveLib();renderGrid()}
+  setSubs(parsed,'own');
+  toast('הכתוביות חוברו לסרט שלך 💬 החידון ייבנה רק מהן');
+}
+$('#attachSrtFile').onchange=async e=>{const f=e.target.files[0];if(f)applySubsToCurrent(parseSubtitleText(await f.text()),'קובץ');e.target.value=''};
+$('#applyPasteBtn').onclick=()=>applySubsToCurrent(parseSubtitleText($('#pasteSubsPlayer').value),'טקסט שהודבק');
+$('#backDemoBtn').onclick=()=>{
+  pausePlay();usingVideo=false;isDemo=true;currentItemId=null;currentTitle='סצנת דוגמה (דמו)';demoTime=0;
+  video.removeAttribute('src');video.load();video.style.display='none';$('#demoScene').style.display='flex';
+  $('#nowTitle').textContent='🎬 סצנת דוגמה (דמו)';
+  setSubs(SAMPLE,'demo');toast('חזרת לסצנת הדוגמה (דמו) 🍿');
+};
 const video=$('#video');let usingVideo=false,speedIdx=0;const SPEEDS=[1,0.75,0.5,1.25,1.5];
 function loadVideoBlob(blob,item){
   stopDemo();usingVideo=true;$('#demoScene').style.display='none';video.style.display='block';
@@ -349,9 +412,15 @@ function feedback(ok,msg){const f=$('#quizFeedback');f.className='feedback '+(ok
   else{state.streak=0;state.hearts=Math.max(0,state.hearts-1);poppySay('לא נורא, ככה לומדים. נסה את הבאה 💪','🥺')}
   renderStats()}
 $$('.qtypes button').forEach(b=>b.onclick=()=>{qType=b.dataset.q;$$('.qtypes button').forEach(x=>x.classList.toggle('on',x===b));renderQuiz()});
-$('#nextQ').onclick=()=>{qIndex++;renderQuiz()};
+$('#nextQ').onclick=()=>{if(!quizSentences().length)return;qIndex++;renderQuiz()};
 function renderQuiz(){
-  $('#quizFeedback').textContent='';const s=pickSentence();if(!s)return;
+  $('#quizFeedback').textContent='';
+  if(!quizSentences().length){
+    $('#quizBody').innerHTML='<div class="empty">💬 אין עדיין כתוביות לסרט שלך, אז אין חידון עליו.<br>צרף קובץ SRT או הדבק כתוביות ידנית בנגן, והחידון ייבנה רק מהכתוביות של הסרט שלך.<br><br><button class="btn orange" onclick="showView(\'player\')">▶️ לנגן להוספת כתוביות</button></div>';
+    poppySay('אין לי כתוביות של הסרט שלך עדיין, אז לא אמציא חידון מסצנה אחרת 🍿','🥺');
+    return;
+  }
+  const s=pickSentence();if(!s)return;
   const words=s.text.split(/\s+/);const cands=contentWords(s.text);
   const target=cands[Math.floor(Math.random()*cands.length)]||clean(words[1]);
   const body=$('#quizBody');
@@ -416,7 +485,9 @@ function askNext(){
   }
   addMsg('ai',chatQuestions[chatStep].q);
 }
-$('#chatStart').onclick=()=>{buildQuestions();chatStep=0;understand=0;$('#understandBar').style.width='0%';$('#chatLog').innerHTML='';
+$('#chatStart').onclick=()=>{
+  if(!subs.length){$('#chatLog').innerHTML='';addMsg('ai','לסרט שלך אין כתוביות עדיין 💬 צרף SRT או הדבק כתוביות בנגן, ואז אשאל אותך על הסצנה שלך — לא על סצנת הדוגמה.');return}
+  buildQuestions();chatStep=0;understand=0;$('#understandBar').style.width='0%';$('#chatLog').innerHTML='';
   addMsg('ai','היי, אני פופי 🍿 ראיתי איתך את "'+currentTitle+'". בוא נראה כמה הבנת.');setTimeout(askNext,500)};
 $('#chatHint').onclick=()=>{if(chatQuestions[chatStep])addMsg('ai','💡 '+chatQuestions[chatStep].hint)};
 function sendChat(){
@@ -444,7 +515,7 @@ $('#micBtn').onclick=()=>{
   r.start();
 };
 idbOpen().then(()=>{renderFolders();renderGrid()});
-renderFolders();renderGrid();renderStats();renderSaved();renderQuiz();renderSub();
+renderFolders();renderGrid();renderStats();renderSaved();renderQuiz();renderSub();updateSubUI();
 </script>
 </body>
 </html>
