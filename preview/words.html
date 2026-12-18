@@ -1,0 +1,25 @@
+<!DOCTYPE html><html lang="he" dir="rtl"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LingoFlix — המילים שלי</title><link rel="stylesheet" href="assets/app.css"></head><body>
+<div class="wrap">
+ <header class="top"><div class="logo">🗂️</div><div><h1>המילים שלי</h1><div class="sub">מפת החוזקות והחולשות שלך</div></div></header>
+ <div class="card"><h2 class="sec" style="margin-top:0">🗺️ מפת מילים</h2><div class="wordmap" id="map"></div>
+ <p style="color:var(--muted);font-size:13px;margin-top:12px"><span class="w-strong" style="padding:2px 10px;border-radius:99px">חזק</span>
+ <span class="w-mid" style="padding:2px 10px;border-radius:99px">מתחזק</span>
+ <span class="w-weak" style="padding:2px 10px;border-radius:99px">צריך עבודה</span></p></div>
+ <div id="list"></div>
+</div>
+<script src="assets/app.js"></script>
+<script>nav('words');
+function render(){const ws=Words.get();
+ const demo=[{w:'dream',tr:'חלום',n:4},{w:'brave',tr:'אמיץ',n:2},{w:'secret',tr:'סוד',n:1},{w:'journey',tr:'מסע',n:3},{w:'magic',tr:'קסם',n:1}];
+ const all=ws.length?ws:demo;
+ $('#map').innerHTML=all.map(x=>`<span class="${x.n>=3?'w-strong':x.n===2?'w-mid':'w-weak'}" data-w="${esc(x.w)}">${esc(x.w)}</span>`).join('');
+ $$('#map span').forEach(s=>s.onclick=()=>wordPopup(s.dataset.w));
+ $('#list').innerHTML=(ws.length?'':'<p style="color:var(--muted);text-align:center">מילות דוגמה — שמור מילים מהנגן והן יופיעו כאן</p>')
+  +all.map(x=>`<div class="movie"><div class="thumb">🔤</div><div style="flex:1"><b dir="ltr">${esc(x.w)}</b><small>${esc(x.tr)} · נפגשת ${x.n} פעמים</small></div>
+  <button class="btn small ghost" data-say="${esc(x.w)}">🔊</button>
+  ${ws.length?`<button class="btn small ghost" data-del="${esc(x.w)}">🗑️</button>`:''}</div>`).join('');
+ $$('[data-say]').forEach(b=>b.onclick=()=>speak(b.dataset.say));
+ $$('[data-del]').forEach(b=>b.onclick=()=>{Words.remove(b.dataset.del);render()});}
+render();
+</script></body></html>

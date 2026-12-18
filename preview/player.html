@@ -1,0 +1,46 @@
+<!DOCTYPE html><html lang="he" dir="rtl"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LingoFlix — נגן</title><link rel="stylesheet" href="assets/app.css"></head><body>
+<div class="wrap">
+ <header class="top"><div class="logo">🎬</div><div><h1 id="title">נגן</h1><div class="sub" id="src"></div></div></header>
+ <div id="stage"></div>
+ <div class="subline" id="subline"></div>
+ <div class="row" style="justify-content:center">
+  <button class="btn small ghost" id="back10">⏪ 10 שניות</button>
+  <button class="btn small orange" id="playBtn">▶ נגן / עצור</button>
+  <button class="btn small ghost" id="fullBtn">⛶ מסך מלא</button>
+  <select id="speed" style="width:auto"><option value="0.75">0.75x</option><option value="1" selected>1x</option><option value="1.25">1.25x</option></select>
+ </div>
+ <p style="text-align:center;color:var(--muted);margin-top:12px">👆 לחץ על מילה בכתוביות כדי לעצור ולקבל תרגום</p>
+ <div class="card" id="noSubs" style="display:none"><b>לסרט שלך עדיין אין כתוביות</b>
+  <p style="color:var(--muted);line-height:1.7;margin:8px 0">לא נדביק כתוביות של סצנה אחרת. צרף קובץ SRT או הדבק כתוביות, והחידון ייבנה מהן.</p>
+  <label class="file">💬 צרף SRT<input type="file" id="sf" accept=".srt,.txt"></label>
+  <div style="height:10px"></div><textarea id="paste" rows="4" placeholder="או הדבק כתוביות כאן (SRT מלא או שורה בכל שורה)"></textarea>
+  <div style="height:10px"></div><button class="btn small" id="savePaste">שמור כתוביות</button></div>
+ <div class="row" style="justify-content:center;margin-top:16px">
+  <a class="btn" href="quiz.html">🎮 לחידון מהסצנה</a><a class="btn ghost" href="ai-chat.html">🤖 שיחה על הסצנה</a></div>
+</div>
+<script src="assets/app.js"></script>
+<script>nav('player');let cur=null,video=null,demoTimer=null,demoIdx=0;
+async function init(){cur=await Current.load();$('#title').textContent=cur.title;
+ $('#src').textContent=cur.isDemo?'סצנת דוגמה (דמו)':'מהספרייה שלך';
+ if(cur.blobUrl){$('#stage').innerHTML=`<video id="v" src="${cur.blobUrl}" controls playsinline></video>`;video=$('#v');
+  video.ontimeupdate=showSub;}
+ else{$('#stage').innerHTML=`<div class="card hero" style="text-align:center;padding:44px 18px"><div style="font-size:56px">🍿</div><b>סצנת דוגמה</b><p>לחץ נגן והכתוביות ירוצו כאן</p></div>`;}
+ if(!cur.subs.length){$('#noSubs').style.display='block';$('#subline').innerHTML='';}
+ else showSub(true);}
+function showSub(force){if(!cur.subs.length)return;
+ let s;
+ if(video){s=cur.subs.find(x=>video.currentTime>=x.start&&video.currentTime<=x.end)||cur.subs[0];}
+ else s=cur.subs[demoIdx%cur.subs.length];
+ $('#subline').innerHTML=clickableSentence(s.text);}
+$('#playBtn').onclick=()=>{if(video){video.paused?video.play():video.pause()}
+ else{if(demoTimer){clearInterval(demoTimer);demoTimer=null}else{demoTimer=setInterval(()=>{demoIdx++;showSub()},3500);speak(cur.subs[demoIdx%cur.subs.length].text)}}};
+$('#back10').onclick=()=>{if(video)video.currentTime=Math.max(0,video.currentTime-10)};
+$('#fullBtn').onclick=()=>{const el=video||$('#stage');if(el.requestFullscreen)el.requestFullscreen()};
+$('#speed').onchange=e=>{if(video)video.playbackRate=+e.target.value};
+async function attachSubs(subs){if(!subs.length){toast('לא זוהו כתוביות');return}
+ if(cur.video){cur.video.subs=subs;await DB.put(cur.video)}cur.subs=subs;$('#noSubs').style.display='none';showSub(true);toast('הכתוביות נשמרו ✅')}
+$('#sf').onchange=async e=>{if(e.target.files[0])attachSubs(parseSRT(await e.target.files[0].text()))};
+$('#savePaste').onclick=()=>attachSubs(parseSRT($('#paste').value));
+init();
+</script></body></html>

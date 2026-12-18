@@ -1,0 +1,42 @@
+<!DOCTYPE html><html lang="he" dir="rtl"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LingoFlix — שיחה על הסצנה</title><link rel="stylesheet" href="assets/app.css"></head><body>
+<div class="wrap">
+ <header class="top"><div class="logo">🤖</div><div><h1>שיחה עם פופי</h1><div class="sub" id="src"></div></div></header>
+ <div class="card"><b>מד הבנה</b><div class="progress"><i id="meter" style="width:0%"></i></div><small id="meterText" style="color:var(--muted)">ענה על שאלות כדי למדוד הבנה</small></div>
+ <div class="chat" id="chat"></div>
+ <div class="row" style="margin-top:14px">
+  <input type="text" id="inp" placeholder="כתוב תשובה... (אפשר בעברית או באנגלית)" style="flex:1">
+  <button class="btn small ghost" id="mic">🎤</button>
+  <button class="btn small" id="send">שלח</button>
+ </div>
+ <p style="color:var(--muted);font-size:13px;margin-top:10px">בתצוגה פופי היא סוכן מקומי בדפדפן. באפליקציה זה יהיה AI אמיתי שמדבר איתך.</p>
+</div>
+<script src="assets/app.js"></script>
+<script>nav('chat');let cur=null,qi=0,good=0;
+const cleanW=w=>w.replace(/[^A-Za-z']/g,'').toLowerCase();
+function questions(){return cur.subs.slice(0,6).map(s=>{const ws=s.text.split(/\s+/).map(cleanW).filter(w=>w.length>3);
+ return{sub:s,key:ws[Math.floor(Math.random()*ws.length)]||ws[0]}})}
+let QS=[];
+function bot(t){$('#chat').innerHTML+=`<div class="msg bot">🍿 ${t}</div>`;scrollTo(0,document.body.scrollHeight)}
+function me(t){$('#chat').innerHTML+=`<div class="msg me">${esc(t)}</div>`;scrollTo(0,document.body.scrollHeight)}
+function ask(){if(qi>=QS.length){const pct=QS.length?Math.round(good/QS.length*100):0;
+  bot(`סיימנו! הבנת בערך <b>${pct}%</b> מהסצנה. ${pct>=70?'מרשים מאוד 🎉':'בוא נצפה שוב וננסה עוד פעם 💪'}<br><a class="btn small" href="player.html" style="margin-top:8px">🎬 חזרה לנגן</a>`);return}
+ const q=QS[qi];
+ bot(`שאלה ${qi+1}: במשפט <b dir="ltr">"${esc(q.sub.text)}"</b><br>מה לדעתך קורה כאן? אפשר לענות בעברית, או לכתוב את המילה המרכזית באנגלית.`)}
+function handle(text){if(!text.trim())return;me(text);const q=QS[qi];if(!q)return;
+ const t=text.toLowerCase();const key=q.key,tr=translate(q.key);
+ const ok=t.includes(key)||(tr!=='— אין תרגום במילון הדמו —'&&t.includes(tr.split('/')[0].trim()))||text.trim().length>25;
+ if(ok){good++;bot(`בדיוק! המילה המרכזית היא <b dir="ltr">${esc(q.key)}</b> (${esc(tr)}). הבנת את הסצנה 👏`)}
+ else bot(`קרוב. המילה המרכזית היא <b dir="ltr">${esc(q.key)}</b> — ${esc(tr)}. שים לב אליה בצפייה הבאה.`);
+ Words.save(q.key,tr);qi++;
+ const pct=Math.round(good/Math.max(1,qi)*100);$('#meter').style.width=pct+'%';$('#meterText').textContent=`הבנה עד כה: ${pct}% (${good}/${qi})`;
+ setTimeout(ask,900)}
+$('#send').onclick=()=>{handle($('#inp').value);$('#inp').value=''};
+$('#inp').onkeydown=e=>{if(e.key==='Enter')$('#send').click()};
+$('#mic').onclick=()=>{const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(!SR){toast('הדפדפן לא תומך בהקלטה כאן');return}
+ const r=new SR();r.lang='he-IL';r.onresult=e=>{$('#inp').value=e.results[0][0].transcript};r.start();toast('מקליט... דבר 🎤')};
+(async()=>{cur=await Current.load();$('#src').textContent=(cur.isDemo?'סצנת דוגמה (דמו) · ':'')+cur.title;
+ if(!cur.subs.length){bot('לסרט הנוכחי אין כתוביות, אז אין על מה לדבר עדיין. <a href="player.html">הוסף כתוביות בנגן</a> ונחזור לשיחה.');return}
+ QS=questions();bot(`היי שוקי! צפינו ב"${esc(cur.title)}". בוא נראה כמה הבנת מהסצנה, שאלה אחרי שאלה.`);setTimeout(ask,700)})();
+</script></body></html>

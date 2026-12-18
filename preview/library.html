@@ -1,0 +1,46 @@
+<!DOCTYPE html><html lang="he" dir="rtl"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LingoFlix — ספרייה</title><link rel="stylesheet" href="assets/app.css"></head><body>
+<div class="wrap">
+ <header class="top"><div class="logo">📚</div><div><h1>הספרייה שלי</h1><div class="sub">כל הסרטים מסודרים בתיקיות, במכשיר שלך</div></div></header>
+ <input type="search" id="search" placeholder="🔎 חיפוש סרט...">
+ <div class="chips" id="folders"></div>
+ <div class="row"><button class="btn small ghost" id="newFolder">➕ תיקייה חדשה</button></div>
+ <div id="list"></div>
+ <h2 class="sec">➕ הוספת סרט</h2>
+ <div class="card">
+  <label class="file">🎬 בחר קובץ וידאו<input type="file" id="vf" accept="video/*"></label>
+  <div style="height:10px"></div>
+  <label class="file">💬 בחר קובץ כתוביות SRT (אופציונלי)<input type="file" id="sf" accept=".srt,.txt"></label>
+  <div style="height:10px"></div>
+  <input type="text" id="title" placeholder="שם הסרט (אופציונלי)">
+  <div style="height:10px"></div>
+  <select id="folderSel"></select>
+  <div style="height:12px"></div>
+  <button class="btn orange" id="add">שמור לספרייה</button>
+  <p style="color:var(--muted);font-size:13px;margin-top:10px">בלי SRT הסרט יישמר בלי כתוביות, ולא נדביק לו כתוביות של סצנה אחרת.</p>
+ </div>
+</div>
+<script src="assets/app.js"></script>
+<script>nav('library');
+let curFolder='הכל',videos=[];
+function renderFolders(){const f=['הכל',...Folders.get()];
+ $('#folders').innerHTML=f.map(x=>`<button class="chip ${x===curFolder?'on':''}" data-f="${esc(x)}">${esc(x)}</button>`).join('');
+ $('#folderSel').innerHTML=Folders.get().map(x=>`<option>${esc(x)}</option>`).join('');
+ $$('#folders .chip').forEach(c=>c.onclick=()=>{curFolder=c.dataset.f;renderFolders();renderList()});}
+function renderList(){const q=($('#search').value||'').trim();
+ const items=videos.filter(v=>(curFolder==='הכל'||v.folder===curFolder)&&(!q||v.title.includes(q)));
+ $('#list').innerHTML=(curFolder==='הכל'&&!q?`<div class="movie"><div class="thumb">🍿</div><div style="flex:1"><b>סצנת דוגמה</b> <span class="badge demo">דמו — לא הסרט שלך</span><small>לנסות את החידון מיד</small></div><button class="btn small" data-open="demo">פתח</button></div>`:'')
+ +(items.length?items.map(v=>`<div class="movie"><div class="thumb">🎬</div><div style="flex:1"><b>${esc(v.title)}</b><small>${esc(v.folder)} · ${v.subs&&v.subs.length?v.subs.length+' שורות כתוביות':'בלי כתוביות'}</small></div>
+   <button class="btn small" data-open="${v.id}">צפה</button><button class="btn small ghost" data-del="${v.id}">🗑️</button></div>`).join('')
+ :'<div class="empty"><span class="ic">🎞️</span>אין כאן סרטים עדיין.<br>הוסף את הסרט הראשון שלך למטה.</div>');
+ $$('[data-open]').forEach(b=>b.onclick=()=>{Current.set(b.dataset.open);location.href='player.html'});
+ $$('[data-del]').forEach(b=>b.onclick=async()=>{await DB.del(b.dataset.del);load()});}
+async function load(){videos=await DB.all();renderFolders();renderList()}
+$('#search').oninput=renderList;
+$('#newFolder').onclick=()=>{const n=prompt('שם התיקייה החדשה:');if(n){Folders.add('📁 '+n);renderFolders();toast('התיקייה נוצרה 📁')}};
+$('#add').onclick=async()=>{const vf=$('#vf').files[0];if(!vf){toast('בחר קובץ וידאו קודם 🎬');return}
+ let subs=[];const sf=$('#sf').files[0];if(sf)subs=parseSRT(await sf.text());
+ const v={id:'v'+Date.now(),title:$('#title').value.trim()||vf.name.replace(/\.[^.]+$/,''),folder:$('#folderSel').value,blob:vf,subs,added:Date.now()};
+ await DB.put(v);toast('נשמר לספרייה ✅');Current.set(v.id);load();};
+load();
+</script></body></html>

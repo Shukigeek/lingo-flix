@@ -1,0 +1,20 @@
+<!DOCTYPE html><html lang="he" dir="rtl"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LingoFlix — פרופיל</title><link rel="stylesheet" href="assets/app.css"></head><body>
+<div class="wrap">
+ <header class="top"><div class="logo">👤</div><div><h1>ההתקדמות שלי</h1><div class="sub">כל הנתונים נשמרים במכשיר שלך</div></div></header>
+ <div class="card hero" style="text-align:center"><div style="font-size:54px">🍿</div><h2>שוקי</h2><p id="level"></p></div>
+ <div class="grid" id="cards"></div>
+ <div class="card"><b>🎯 המשימה היומית</b><div class="progress"><i id="bar"></i></div><small id="mission" style="color:var(--muted)"></small></div>
+ <div class="card"><b>מבנה האפליקציה</b>
+ <p style="color:var(--muted);line-height:1.9;margin-top:8px">
+ 🏠 בית — משימה יומית וקיצורים<br>📚 ספרייה — תיקיות וסרטים<br>🎬 נגן — מסך מלא ותרגום בלחיצה<br>
+ 🎮 חידונים — 4 סוגי משחק<br>🤖 שיחה — פופי בוחנת הבנה<br>🗂️ מילים — מפת חוזקות<br>👤 פרופיל — התקדמות</p></div>
+</div>
+<script src="assets/app.js"></script>
+<script>nav('profile');const s=Stats.get();const acc=s.total?Math.round(s.correct/s.total*100):0;
+$('#level').textContent='רמה '+(1+Math.floor(s.xp/200))+' · '+s.xp+' XP';
+$('#cards').innerHTML=[['⭐',s.xp,'נקודות XP'],['🔥',s.streak,'ימי רצף'],['❤️',s.hearts,'לבבות'],['🎯',acc+'%','דיוק'],['✅',s.correct,'תשובות נכונות'],['🗂️',Words.get().length,'מילים שמורות']]
+ .map(([ic,v,l])=>`<div class="tile" style="text-align:center"><span class="ic">${ic}</span><b>${v}</b><small>${l}</small></div>`).join('');
+$('#bar').style.width=Math.min(100,s.done/10*100)+'%';
+$('#mission').textContent=`${s.done} מתוך 10 שאלות היום`;
+</script></body></html>
