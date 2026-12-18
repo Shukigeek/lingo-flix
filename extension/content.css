@@ -1,0 +1,27 @@
+#lf-bubble{position:fixed;bottom:96px;inset-inline-start:22px;z-index:2147483646;width:60px;height:60px;border-radius:50%;border:none;cursor:pointer;background:linear-gradient(145deg,#ff7a1a,#e83e6b);box-shadow:0 10px 28px rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;transition:transform .15s}
+#lf-bubble:hover{transform:scale(1.08)}
+#lf-bubble svg{width:30px;height:30px;fill:#fff}
+#lf-panel{position:fixed;top:0;inset-inline-end:0;z-index:2147483647;width:min(400px,94vw);height:100dvh;background:#101014;color:#f5f1ea;font-family:system-ui,"Segoe UI",Arial,sans-serif;direction:rtl;box-shadow:-16px 0 44px rgba(0,0,0,.6);display:flex;flex-direction:column;transform:translateX(-105%);transition:transform .25s}
+#lf-panel.open{transform:none}
+#lf-panel header{padding:18px 20px 12px;border-bottom:1px solid #26262e;display:flex;align-items:center;gap:12px}
+#lf-panel h1{font-size:21px;margin:0;letter-spacing:.2px}
+#lf-panel h1 span{color:#ff7a1a}
+#lf-close{margin-inline-start:auto;background:#1d1d24;color:#fff;border:1px solid #33333f;width:38px;height:38px;border-radius:12px;cursor:pointer;font-size:17px}
+#lf-stats{display:flex;gap:8px;padding:12px 20px 0}
+.lf-stat{flex:1;background:#1a1a21;border:1px solid #2a2a34;border-radius:14px;padding:9px;text-align:center;font-size:13px}
+.lf-stat b{display:block;font-size:17px;color:#ffb347}
+#lf-tabs{display:flex;gap:6px;padding:14px 20px 0}
+.lf-tab{flex:1;padding:10px 4px;border-radius:12px;border:1px solid #2c2c37;background:#17171e;color:#cfc9bd;cursor:pointer;font-size:14px;font-weight:600}
+.lf-tab.on{background:#ff7a1a;color:#181008;border-color:#ff7a1a}
+#lf-body{flex:1;overflow:auto;padding:18px 20px 28px;line-height:1.65}
+.lf-line{direction:ltr;text-align:left;background:#1a1a21;border:1px solid #2a2a34;border-radius:16px;padding:14px 16px;margin-bottom:10px;font-size:18px}
+.lf-word{cursor:pointer;border-radius:6px;padding:2px 3px}
+.lf-word:hover{background:#ff7a1a;color:#181008}
+.lf-muted{color:#a49d90;font-size:14px}
+.lf-btn{display:block;width:100%;padding:14px;border:none;border-radius:16px;background:linear-gradient(145deg,#ff7a1a,#e83e6b);color:#fff;font-size:16px;font-weight:700;cursor:pointer;margin-top:14px}
+.lf-opt{display:block;width:100%;text-align:right;padding:13px 15px;margin-top:9px;border-radius:14px;border:1px solid #33333f;background:#1c1c24;color:#f5f1ea;cursor:pointer;font-size:16px}
+.lf-opt.good{background:#14532d;border-color:#22c55e}
+.lf-opt.bad{background:#5b1a1a;border-color:#ef4444}
+.lf-card{background:#1a1a21;border:1px solid #2a2a34;border-radius:16px;padding:15px 16px;margin-bottom:10px}
+.lf-card b{font-size:18px}
+.lf-he{color:#ffb347;font-weight:700}
