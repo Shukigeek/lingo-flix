@@ -56,18 +56,9 @@ fun NavGraph(
         )
         "discovery" -> DiscoveryScreen(userId = currentUser?.id ?: "guest")
         "settings" -> SettingsScreen(
-            currentGeminiApiKey = try { SecurityUtils.getUserApiKey(context, currentUser?.id ?: "guest") ?: "" } catch (e: Exception) { "" },
-            currentTmdbApiKey = try { SecurityUtils.getTmdbApiKey(context, currentUser?.id ?: "guest") ?: "" } catch (e: Exception) { "" },
-            currentAnthropicApiKey = try { SecurityUtils.getAnthropicApiKey(context, currentUser?.id ?: "guest") ?: "" } catch (e: Exception) { "" },
-            onSaveKeys = { gemini, tmdb, anthropic ->
-                try {
-                    SecurityUtils.saveUserApiKey(context, currentUser?.id ?: "guest", gemini)
-                    SecurityUtils.saveTmdbApiKey(context, currentUser?.id ?: "guest", tmdb)
-                    SecurityUtils.saveAnthropicApiKey(context, currentUser?.id ?: "guest", anthropic)
-                    LingoLog.i("NavGraph", "API Keys saved successfully")
-                } catch (e: Exception) {
-                    LingoLog.e("NavGraph", "Error saving API keys", e)
-                }
+            currentApiKey = try { SecurityUtils.getUserApiKey(context, currentUser?.id ?: "guest") ?: "" } catch (e: Exception) { "" },
+            onSaveApiKey = { gemini ->
+                try { SecurityUtils.saveUserApiKey(context, currentUser?.id ?: "guest", gemini) } catch (e: Exception) { LingoLog.e("NavGraph", "Error saving API key", e) }
             },
             onBack = onNavigateBack
         )

@@ -10,6 +10,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material.icons.outlined.Psychology
 import androidx.compose.material3.*
@@ -107,3 +108,69 @@ fun CompletionOverlay(
         }
     }
 }
+
+@Composable
+fun QuizHUD(heartsLeft: Int, comboCount: Int) = QuizHud(heartsLeft, comboCount)
+
+@Composable
+fun TopControls(
+    isFullScreen: Boolean,
+    onFullScreenToggle: () -> Unit,
+    playbackSpeed: Float,
+    onPlaybackSpeedToggle: () -> Unit,
+    isPlaying: Boolean,
+    onPlayPauseToggle: () -> Unit,
+    onStyleClick: () -> Unit,
+    onSearchClick: () -> Unit,
+    onBack: () -> Unit
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        IconButton(onClick = onBack) {
+            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "חזרה", tint = Color.White)
+        }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = onPlayPauseToggle) {
+                Icon(if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow, contentDescription = null, tint = Color.White)
+            }
+            TextButton(onClick = onPlaybackSpeedToggle) {
+                Text("${playbackSpeed}x", color = Color.White)
+            }
+            IconButton(onClick = onSearchClick) {
+                Icon(Icons.Default.Search, contentDescription = null, tint = Color.White)
+            }
+            IconButton(onClick = onStyleClick) {
+                Icon(Icons.Default.Palette, contentDescription = null, tint = Color.White)
+            }
+            IconButton(onClick = onFullScreenToggle) {
+                Icon(if (isFullScreen) Icons.Default.FullscreenExit else Icons.Default.Fullscreen, contentDescription = null, tint = Color.White)
+            }
+        }
+    }
+}
+
+@Composable
+fun GenerationOverlay(progress: String) {
+    Box(
+        modifier = Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.7f)),
+        contentAlignment = Alignment.Center
+    ) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            CircularProgressIndicator(color = Color.White)
+            Spacer(modifier = Modifier.height(16.dp))
+            Text(progress, color = Color.White)
+        }
+    }
+}
+
+@Composable
+fun SessionCompleteOverlay(
+    correctCount: Int,
+    totalAttempted: Int,
+    difficulty: String,
+    onPlayAgain: () -> Unit,
+    onBack: () -> Unit
+) = CompletionOverlay(correctCount, totalAttempted, difficulty, onPlayAgain, onBack)
